@@ -19,12 +19,13 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    "py-zerox",
-    "openai",
-    "anthropic",
+    "py-zerox>=0.0.7",
+    "openai>=1.0",
+    "anthropic>=0.30",
     "pydantic>=2.0",
-    "click",
-    "streamlit",
+    "click>=8.0",
+    "streamlit>=1.30",
+    "aiohttp>=3.9.0",
 ]
 
 [project.scripts]

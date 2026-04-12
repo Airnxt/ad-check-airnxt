@@ -4,7 +4,16 @@ import asyncio
 import os
 from pathlib import Path
 
-from pyzerox import zerox
+try:
+    from pyzerox import zerox
+except AttributeError as _imp_err:
+    # litellm's aiohttp_transport.py references aiohttp.ConnectionTimeoutError
+    # which requires aiohttp >= 3.9.0.  Surface a clear message instead of a
+    # cryptic AttributeError at import time.
+    raise ImportError(
+        "py-zerox failed to import due to an aiohttp version conflict. "
+        "Please upgrade aiohttp: pip install 'aiohttp>=3.9.0'"
+    ) from _imp_err
 
 _MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # 50 MB
 
