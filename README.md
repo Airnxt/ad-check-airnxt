@@ -96,4 +96,8 @@ mypy ad_check/
 
 ## About AirNxt
 
-AD Check is an open-source tool by [AirNxt](https://airnxt.ai). For full airworthiness management, fleet tracking, and compliance automation, visit [airnxt.ai](https://airnxt.ai).
+AD Check is a source-available tool by [AirNxt](https://airnxt.ai). Free for personal and evaluation use. Commercial use requires a license. For full airworthiness management, fleet tracking, and compliance automation, visit [airnxt.ai](https://airnxt.ai).
+
+## License
+
+Source Available - Non-Commercial. See [LICENSE](LICENSE) for details. For commercial licensing, contact [hello@airnxt.com](mailto:hello@airnxt.com).

@@ -3,7 +3,7 @@ name = "ad-check-airnxt"
 version = "0.1.0"
 description = "Check if an EASA Airworthiness Directive applies to your aircraft - by AirNxt"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = { text = "Source Available - Non-Commercial" }
 requires-python = ">=3.11"
 authors = [
     { name = "AirNxt", email = "hello@airnxt.com" },
@@ -12,7 +12,7 @@ keywords = ["aviation", "airworthiness", "EASA", "AD", "aircraft", "maintenance"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Other Audience",
-    "License :: OSI Approved :: MIT License",
+    "License :: Other/Proprietary License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
