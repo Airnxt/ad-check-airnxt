@@ -7,18 +7,21 @@ Upload an AD PDF, enter your aircraft type and MSNs, get instant applicability a
 ## Quick Start
 
 ### pip install
+
 ```bash
 pip install ad-check-airnxt
 ad-check --pdf path/to/easa-ad.pdf --type "A320-214" --msn 1234 5678 9012
 ```
 
 ### Docker
+
 ```bash
 docker compose up
 # Open http://localhost:8501
 ```
 
 ### From source
+
 ```bash
 git clone https://github.com/airnxt/ad-check-airnxt.git
 cd ad-check-airnxt
@@ -38,7 +41,7 @@ AD 2024-0123: Wing Spar Inspection
 Applicability: Airbus A320-214, MSN 0100-6000
 
 MSN 1234 → APPLICABLE (95%) — within MSN range 0100-6000
-MSN 5678 → APPLICABLE (95%) — within MSN range 0100-6000  
+MSN 5678 → APPLICABLE (95%) — within MSN range 0100-6000
 MSN 9012 → INCONCLUSIVE (60%) — AD requires mod 12345 status (not provided)
 ```
 
@@ -100,4 +103,4 @@ AD Check is a source-available tool by [AirNxt](https://airnxt.ai). Free for per
 
 ## License
 
-Source Available - Non-Commercial. See [LICENSE](LICENSE) for details. For commercial licensing, contact [hello@airnxt.com](mailto:hello@airnxt.com).
+Source Available - Non-Commercial. See [LICENSE](LICENSE) for details. For commercial licensing, contact [contact@airnxt.ai](mailto:contact@airnxt.ai).
