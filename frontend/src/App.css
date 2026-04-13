@@ -1,0 +1,32 @@
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Verdict row tinting */
+.verdict-row-applicable {
+  background-color: #f6ffed !important;
+}
+.verdict-row-applicable:hover > td {
+  background-color: #e8f5e0 !important;
+}
+
+.verdict-row-not-applicable {
+  background-color: #fff2f0 !important;
+}
+.verdict-row-not-applicable:hover > td {
+  background-color: #ffe8e6 !important;
+}
+
+.verdict-row-inconclusive {
+  background-color: #fffbe6 !important;
+}
+.verdict-row-inconclusive:hover > td {
+  background-color: #fff3c4 !important;
+}
+
+/* Upload dragger hover */
+.ant-upload-drag:hover {
+  border-color: #0157d9 !important;
+}
