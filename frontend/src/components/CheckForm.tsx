@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Button, Card, Form, Input, Upload, Typography } from "antd";
+import { Button, Card, Form, Input, message, Upload, Typography } from "antd";
 import { InboxOutlined, SearchOutlined } from "@ant-design/icons";
-import type { UploadFile } from "antd";
+import type { RcFile, UploadFile } from "antd/es/upload";
 import { tokens } from "../theme";
 
 const { Dragger } = Upload;
+const MAX_FILE_SIZE_MB = 50;
 
 interface CheckFormProps {
   onSubmit: (params: {
@@ -78,7 +79,13 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
             accept=".pdf"
             maxCount={1}
             fileList={fileList}
-            beforeUpload={() => false}
+            beforeUpload={(file: RcFile) => {
+              if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+                message.error(`File is too large (${(file.size / (1024*1024)).toFixed(1)} MB). Maximum is ${MAX_FILE_SIZE_MB} MB.`);
+                return Upload.LIST_IGNORE;
+              }
+              return false;
+            }}
             onChange={(info) => setFileList(info.fileList)}
             aria-label="Upload EASA Airworthiness Directive PDF"
           >
@@ -89,7 +96,7 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
             </p>
             <p className="ant-upload-text">Click or drag an AD PDF here</p>
             <p className="ant-upload-hint">
-              EASA AD documents only &middot; Max 200 MB
+              EASA AD documents only &middot; Max 50 MB
             </p>
           </Dragger>
         </Form.Item>

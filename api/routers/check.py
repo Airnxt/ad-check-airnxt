@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import tempfile
 from pathlib import Path
@@ -14,20 +15,28 @@ from ad_check.ocr import EmptyExtractionError, OCRExtractionError, extract_text
 from ad_check.parser import LLMRefusalError, extract_ad_data
 from ad_check.provider import ConfigurationError, detect_provider
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter()
+
+_VALID_PROVIDERS = {"auto", "openai", "anthropic"}
+_MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 MB — matches ad_check/ocr.py limit
 
 
 def _parse_msns(raw: str) -> list[int]:
-    """Parse comma-separated MSN string into a list of ints."""
+    """Parse comma-separated MSN string into a list of positive ints."""
     tokens = [t.strip() for t in raw.split(",") if t.strip()]
     if not tokens:
         raise ValueError("At least one MSN is required.")
     results: list[int] = []
     for t in tokens:
         try:
-            results.append(int(t))
+            val = int(t)
         except ValueError:
             raise ValueError(f"Invalid MSN '{t}' — must be an integer.") from None
+        if val <= 0:
+            raise ValueError(f"Invalid MSN '{t}' — must be a positive integer.")
+        results.append(val)
     return results
 
 
@@ -43,6 +52,12 @@ async def run_check(
     if not pdf.filename or not pdf.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
 
+    if provider not in _VALID_PROVIDERS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid provider '{provider}'. Must be one of: {', '.join(sorted(_VALID_PROVIDERS))}",
+        )
+
     try:
         msn_list = _parse_msns(msns)
     except ValueError as exc:
@@ -52,9 +67,17 @@ async def run_check(
 
     # Save upload to temp file for py-zerox
     suffix = Path(pdf.filename).suffix or ".pdf"
-    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
+    tmp = None
     try:
+        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
         content = await pdf.read()
+
+        if len(content) > _MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"File too large ({len(content) / (1024*1024):.1f} MB). Maximum is 50 MB.",
+            )
+
         tmp.write(content)
         tmp.flush()
         tmp.close()
@@ -86,11 +109,13 @@ async def run_check(
     except HTTPException:
         raise
     except Exception as exc:
+        logger.exception("Unexpected error during AD check")
         raise HTTPException(
-            status_code=500, detail=f"An unexpected error occurred: {exc}"
+            status_code=500, detail="An internal error occurred. Please try again."
         ) from exc
     finally:
-        try:
-            os.unlink(tmp.name)
-        except OSError:
-            pass
+        if tmp is not None:
+            try:
+                os.unlink(tmp.name)
+            except OSError:
+                pass
