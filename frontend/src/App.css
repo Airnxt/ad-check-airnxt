@@ -4,6 +4,54 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Sticky form column on desktop */
+.form-column {
+  position: sticky;
+  top: 96px;
+  align-self: flex-start;
+}
+
+@media (max-width: 991px) {
+  .form-column {
+    position: static;
+  }
+}
+
+/* Idle state placeholder */
+.idle-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  text-align: center;
+  border: 2px dashed #d9dfe8;
+  border-radius: 12px;
+  padding: 48px 32px;
+  background: #fafbfd;
+}
+
+.idle-icon {
+  font-size: 56px;
+  margin-bottom: 16px;
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+/* Loading state */
+.loading-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  text-align: center;
+  border: 1px solid #e8ecf1;
+  border-radius: 12px;
+  padding: 48px 32px;
+  background: #ffffff;
+}
+
 /* Verdict row tinting */
 .verdict-row-applicable {
   background-color: #f6ffed !important;

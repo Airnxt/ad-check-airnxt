@@ -1,4 +1,4 @@
-import { Divider, Result } from "antd";
+import { Divider, Typography } from "antd";
 import { CheckCircleOutlined } from "@ant-design/icons";
 import type { CheckResponse } from "../types/adCheck";
 import SupersessionAlert from "./SupersessionAlert";
@@ -12,24 +12,27 @@ interface Props {
 
 export default function ResultsSection({ data }: Props) {
   return (
-    <div style={{ marginTop: 8 }}>
-      <Result
-        icon={<CheckCircleOutlined style={{ color: "#0157d9" }} />}
-        title="Analysis Complete"
-        style={{ padding: "16px 0 8px" }}
-      />
+    <div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
+        <CheckCircleOutlined style={{ color: "#52c41a", fontSize: 22 }} />
+        <Typography.Title level={4} style={{ margin: 0 }}>
+          Analysis Complete
+        </Typography.Title>
+      </div>
 
       {data.ad.supersedes.length > 0 && (
         <SupersessionAlert supersedes={data.ad.supersedes} />
       )}
 
-      <AdMetadataCard ad={data.ad} />
+      <SummaryMetrics results={data.results} />
+
+      <div style={{ marginTop: 24 }}>
+        <AdMetadataCard ad={data.ad} />
+      </div>
 
       <Divider />
 
       <ResultsTable results={data.results} />
-
-      <SummaryMetrics results={data.results} />
     </div>
   );
 }

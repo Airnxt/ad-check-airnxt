@@ -1,4 +1,4 @@
-import { Layout, Spin, Typography } from "antd";
+import { Col, Layout, Row, Spin, Typography } from "antd";
 import { LoadingOutlined } from "@ant-design/icons";
 import { useReducer } from "react";
 import AppHeader from "./components/layout/AppHeader";
@@ -61,63 +61,88 @@ export default function App() {
   };
 
   const isLoading = state.status === "loading";
+  const hasResults = state.status === "success" || state.status === "error" || isLoading;
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
       <AppHeader />
-      <Content
-        style={{
-          maxWidth: 960,
-          width: "100%",
-          margin: "0 auto",
-          padding: "32px 24px 48px",
-        }}
-      >
-        <div style={{ marginBottom: 32 }}>
-          <Typography.Title
-            level={2}
-            style={{ marginBottom: 4, color: "#0157d9" }}
-          >
-            AD Applicability Check
-          </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 15 }}>
-            Upload an EASA Airworthiness Directive PDF and check whether it
-            applies to your fleet of aircraft by MSN.
-          </Typography.Text>
-        </div>
+      <Content style={{ padding: "32px 32px 48px" }}>
+        <Row gutter={32} style={{ maxWidth: 1400, margin: "0 auto" }}>
+          {/* Left column: Form (sticky) */}
+          <Col xs={24} lg={hasResults ? 8 : 12} xl={hasResults ? 7 : 10} style={{ transition: "all 0.3s ease" }}>
+            <div className="form-column">
+              <div style={{ marginBottom: 24 }}>
+                <Typography.Title
+                  level={3}
+                  style={{ marginBottom: 4, color: "#0157d9" }}
+                >
+                  AD Applicability Check
+                </Typography.Title>
+                <Typography.Text type="secondary" style={{ fontSize: 14 }}>
+                  Upload an EASA AD PDF and check whether it applies to your
+                  fleet by MSN.
+                </Typography.Text>
+              </div>
 
-        <CheckForm onSubmit={handleSubmit} isLoading={isLoading} />
+              <CheckForm onSubmit={handleSubmit} isLoading={isLoading} />
+            </div>
+          </Col>
 
-        {state.status === "error" && (
-          <ErrorAlert
-            message={state.message}
-            onDismiss={() => dispatch({ type: "RESET" })}
-          />
-        )}
-
-        {isLoading && (
-          <div style={{ textAlign: "center", padding: "64px 0" }}>
-            <Spin
-              indicator={
-                <LoadingOutlined
-                  style={{ fontSize: 48, color: "#0157d9" }}
-                  spin
+          {/* Right column: Results */}
+          {hasResults && (
+            <Col xs={24} lg={16} xl={17}>
+              {state.status === "error" && (
+                <ErrorAlert
+                  message={state.message}
+                  onDismiss={() => dispatch({ type: "RESET" })}
                 />
-              }
-            />
-            <Typography.Paragraph
-              type="secondary"
-              style={{ marginTop: 20, fontSize: 15 }}
-            >
-              Analysing AD document...
-            </Typography.Paragraph>
-            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              OCR and LLM extraction may take 30–60 seconds for large documents.
-            </Typography.Text>
-          </div>
-        )}
+              )}
 
-        {state.status === "success" && <ResultsSection data={state.data} />}
+              {isLoading && (
+                <div className="loading-panel">
+                  <Spin
+                    indicator={
+                      <LoadingOutlined
+                        style={{ fontSize: 48, color: "#0157d9" }}
+                        spin
+                      />
+                    }
+                  />
+                  <Typography.Paragraph
+                    type="secondary"
+                    style={{ marginTop: 20, fontSize: 15 }}
+                  >
+                    Analysing AD document...
+                  </Typography.Paragraph>
+                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                    OCR and LLM extraction may take 30–60 seconds for large
+                    documents.
+                  </Typography.Text>
+                </div>
+              )}
+
+              {state.status === "success" && (
+                <ResultsSection data={state.data} />
+              )}
+            </Col>
+          )}
+
+          {/* Idle state: centered hint */}
+          {!hasResults && (
+            <Col xs={24} lg={12} xl={14}>
+              <div className="idle-panel">
+                <div className="idle-icon">&#9992;</div>
+                <Typography.Title level={4} type="secondary" style={{ marginBottom: 8 }}>
+                  Ready to check
+                </Typography.Title>
+                <Typography.Text type="secondary">
+                  Upload an AD PDF, enter your aircraft type and MSNs, then hit
+                  Check Applicability. Results will appear here.
+                </Typography.Text>
+              </div>
+            </Col>
+          )}
+        </Row>
       </Content>
       <AppFooter />
     </Layout>
