@@ -4,13 +4,22 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Responsive content padding */
+.app-content {
+  padding: 32px 32px 48px;
+}
+@media (max-width: 768px) {
+  .app-content {
+    padding: 20px 16px 32px;
+  }
+}
+
 /* Sticky form column on desktop */
 .form-column {
   position: sticky;
-  top: 96px;
+  top: calc(64px + 32px); /* header height + content padding */
   align-self: flex-start;
 }
-
 @media (max-width: 991px) {
   .form-column {
     position: static;
@@ -26,16 +35,9 @@ body {
   min-height: 400px;
   text-align: center;
   border: 2px dashed #d9dfe8;
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 48px 32px;
   background: #fafbfd;
-}
-
-.idle-icon {
-  font-size: 56px;
-  margin-bottom: 16px;
-  opacity: 0.35;
-  filter: grayscale(1);
 }
 
 /* Loading state */
@@ -47,24 +49,25 @@ body {
   min-height: 400px;
   text-align: center;
   border: 1px solid #e8ecf1;
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 48px 32px;
   background: #ffffff;
 }
 
-/* Verdict row tinting */
+/* Verdict row tinting — APPLICABLE = red (action required) */
 .verdict-row-applicable {
-  background-color: #f6ffed !important;
-}
-.verdict-row-applicable:hover > td {
-  background-color: #e8f5e0 !important;
-}
-
-.verdict-row-not-applicable {
   background-color: #fff2f0 !important;
 }
-.verdict-row-not-applicable:hover > td {
+.verdict-row-applicable:hover > td {
   background-color: #ffe8e6 !important;
+}
+
+/* NOT_APPLICABLE = green (all clear) */
+.verdict-row-not-applicable {
+  background-color: #f6ffed !important;
+}
+.verdict-row-not-applicable:hover > td {
+  background-color: #e8f5e0 !important;
 }
 
 .verdict-row-inconclusive {

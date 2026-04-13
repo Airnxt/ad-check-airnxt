@@ -1,18 +1,8 @@
 import { useState } from "react";
-import {
-  Button,
-  Card,
-  Form,
-  Input,
-  Select,
-  Upload,
-  Typography,
-} from "antd";
-import {
-  InboxOutlined,
-  SearchOutlined,
-} from "@ant-design/icons";
+import { Button, Card, Form, Input, Upload, Typography } from "antd";
+import { InboxOutlined, SearchOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd";
+import { tokens } from "../theme";
 
 const { Dragger } = Upload;
 
@@ -30,7 +20,6 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [aircraftType, setAircraftType] = useState("");
   const [msns, setMsns] = useState("");
-  const [provider, setProvider] = useState("auto");
   const [msnError, setMsnError] = useState<string | null>(null);
 
   const validateMsns = (value: string): boolean => {
@@ -38,7 +27,10 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
       setMsnError(null);
       return false;
     }
-    const tokens = value.split(",").map((t) => t.trim()).filter(Boolean);
+    const tokens = value
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
     for (const t of tokens) {
       if (!/^\d+$/.test(t)) {
         setMsnError(`"${t}" is not a valid integer MSN.`);
@@ -67,18 +59,12 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
       pdf: file,
       aircraftType: aircraftType.trim(),
       msns: msns.trim(),
-      provider,
+      provider: "auto",
     });
   };
 
   return (
-    <Card
-      style={{
-        borderRadius: 10,
-        boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
-        marginBottom: 32,
-      }}
-    >
+    <Card style={{ boxShadow: tokens.shadow, marginBottom: 32 }}>
       <Form layout="vertical">
         <Form.Item
           label={
@@ -94,27 +80,27 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
             fileList={fileList}
             beforeUpload={() => false}
             onChange={(info) => setFileList(info.fileList)}
-            style={{ borderRadius: 8 }}
+            aria-label="Upload EASA Airworthiness Directive PDF"
           >
             <p className="ant-upload-drag-icon">
-              <InboxOutlined style={{ color: "#0157d9", fontSize: 40 }} />
+              <InboxOutlined
+                style={{ color: tokens.colorBrand, fontSize: 40 }}
+              />
             </p>
-            <p className="ant-upload-text" style={{ fontSize: 15 }}>
-              Click or drag an AD PDF here
-            </p>
+            <p className="ant-upload-text">Click or drag an AD PDF here</p>
             <p className="ant-upload-hint">
               EASA AD documents only &middot; Max 200 MB
             </p>
           </Dragger>
         </Form.Item>
 
-        <div style={{ display: "flex", gap: 16 }}>
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
           <Form.Item
             label={
               <Typography.Text strong>Aircraft Type</Typography.Text>
             }
             required
-            style={{ flex: 1 }}
+            style={{ flex: "1 1 200px" }}
           >
             <Input
               placeholder="e.g. A320-214"
@@ -126,14 +112,12 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
 
           <Form.Item
             label={
-              <Typography.Text strong>
-                MSNs (comma-separated)
-              </Typography.Text>
+              <Typography.Text strong>MSNs (comma-separated)</Typography.Text>
             }
             required
             validateStatus={msnError ? "error" : undefined}
             help={msnError}
-            style={{ flex: 1 }}
+            style={{ flex: "1 1 200px" }}
           >
             <Input
               placeholder="e.g. 1234, 5678, 9012"
@@ -144,24 +128,6 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
           </Form.Item>
         </div>
 
-        <Form.Item
-          label={
-            <Typography.Text strong>LLM Provider</Typography.Text>
-          }
-        >
-          <Select
-            value={provider}
-            onChange={setProvider}
-            size="large"
-            style={{ maxWidth: 280 }}
-            options={[
-              { value: "auto", label: "Auto-detect" },
-              { value: "openai", label: "OpenAI (GPT-4o)" },
-              { value: "anthropic", label: "Anthropic (Claude)" },
-            ]}
-          />
-        </Form.Item>
-
         <Form.Item style={{ marginBottom: 0, marginTop: 8 }}>
           <Button
             type="primary"
@@ -171,12 +137,7 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
             loading={isLoading}
             disabled={!isReady || isLoading}
             onClick={handleSubmit}
-            style={{
-              height: 48,
-              fontSize: 16,
-              fontWeight: 600,
-              borderRadius: 8,
-            }}
+            style={{ height: 48, fontWeight: 600 }}
           >
             Check Applicability
           </Button>

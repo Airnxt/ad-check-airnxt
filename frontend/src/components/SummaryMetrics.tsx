@@ -1,14 +1,17 @@
 import { Card, Col, Row, Statistic } from "antd";
 import {
+  WarningOutlined,
   CheckCircleOutlined,
-  CloseCircleOutlined,
   ExclamationCircleOutlined,
 } from "@ant-design/icons";
 import type { MSNResult, Verdict } from "../types/adCheck";
+import { verdictConfig } from "../theme";
 
 interface Props {
   results: MSNResult[];
 }
+
+const statStyle = { fontSize: 32, fontWeight: 700 } as const;
 
 export default function SummaryMetrics({ results }: Props) {
   const counts: Record<Verdict, number> = {
@@ -25,15 +28,29 @@ export default function SummaryMetrics({ results }: Props) {
       <Col xs={24} sm={8}>
         <Card
           style={{
-            background: "#f6ffed",
-            borderRadius: 10,
-            border: "1px solid #b7eb8f",
+            background: verdictConfig.APPLICABLE.cardBg,
+            border: `1px solid ${verdictConfig.APPLICABLE.cardBorder}`,
           }}
         >
           <Statistic
             title="Applicable"
             value={counts.APPLICABLE}
-            valueStyle={{ color: "#52c41a", fontSize: 32, fontWeight: 700 }}
+            valueStyle={{ ...statStyle, color: verdictConfig.APPLICABLE.statColor }}
+            prefix={<WarningOutlined />}
+          />
+        </Card>
+      </Col>
+      <Col xs={24} sm={8}>
+        <Card
+          style={{
+            background: verdictConfig.NOT_APPLICABLE.cardBg,
+            border: `1px solid ${verdictConfig.NOT_APPLICABLE.cardBorder}`,
+          }}
+        >
+          <Statistic
+            title="Not Applicable"
+            value={counts.NOT_APPLICABLE}
+            valueStyle={{ ...statStyle, color: verdictConfig.NOT_APPLICABLE.statColor }}
             prefix={<CheckCircleOutlined />}
           />
         </Card>
@@ -41,31 +58,14 @@ export default function SummaryMetrics({ results }: Props) {
       <Col xs={24} sm={8}>
         <Card
           style={{
-            background: "#fff2f0",
-            borderRadius: 10,
-            border: "1px solid #ffccc7",
-          }}
-        >
-          <Statistic
-            title="Not Applicable"
-            value={counts.NOT_APPLICABLE}
-            valueStyle={{ color: "#ff4d4f", fontSize: 32, fontWeight: 700 }}
-            prefix={<CloseCircleOutlined />}
-          />
-        </Card>
-      </Col>
-      <Col xs={24} sm={8}>
-        <Card
-          style={{
-            background: "#fffbe6",
-            borderRadius: 10,
-            border: "1px solid #ffe58f",
+            background: verdictConfig.INCONCLUSIVE.cardBg,
+            border: `1px solid ${verdictConfig.INCONCLUSIVE.cardBorder}`,
           }}
         >
           <Statistic
             title="Inconclusive"
             value={counts.INCONCLUSIVE}
-            valueStyle={{ color: "#faad14", fontSize: 32, fontWeight: 700 }}
+            valueStyle={{ ...statStyle, color: verdictConfig.INCONCLUSIVE.statColor }}
             prefix={<ExclamationCircleOutlined />}
           />
         </Card>

@@ -1,7 +1,7 @@
 import { Progress, Table, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { MSNResult, Verdict } from "../types/adCheck";
-import { verdictConfig } from "../theme";
+import { tokens, verdictConfig } from "../theme";
 
 interface Props {
   results: MSNResult[];
@@ -23,7 +23,7 @@ const columns: ColumnsType<MSNResult> = [
     render: (verdict: Verdict) => (
       <Tag
         color={verdictConfig[verdict].tagColor}
-        style={{ fontWeight: 600, fontSize: 13, padding: "2px 10px" }}
+        style={{ fontWeight: 600, padding: "2px 10px" }}
       >
         {verdictConfig[verdict].label}
       </Tag>
@@ -50,9 +50,7 @@ const columns: ColumnsType<MSNResult> = [
     dataIndex: "reasoning",
     key: "reasoning",
     render: (text: string) => (
-      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-        {text}
-      </Typography.Text>
+      <Typography.Text type="secondary">{text}</Typography.Text>
     ),
   },
 ];
@@ -78,10 +76,10 @@ export default function ResultsTable({ results }: Props) {
         rowKey="msn"
         pagination={false}
         rowClassName={rowClassName}
+        aria-label={`Applicability results for ${results.length} aircraft`}
         style={{
-          borderRadius: 10,
           overflow: "hidden",
-          boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
+          boxShadow: tokens.shadow,
         }}
       />
     </div>

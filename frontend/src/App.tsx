@@ -1,6 +1,6 @@
-import { Col, Layout, Row, Spin, Typography } from "antd";
-import { LoadingOutlined } from "@ant-design/icons";
-import { useReducer } from "react";
+import { Button, Col, Layout, Row, Spin, Typography } from "antd";
+import { FileSearchOutlined, LoadingOutlined } from "@ant-design/icons";
+import { useReducer, useRef } from "react";
 import AppHeader from "./components/layout/AppHeader";
 import AppFooter from "./components/layout/AppFooter";
 import CheckForm from "./components/CheckForm";
@@ -8,6 +8,7 @@ import ResultsSection from "./components/ResultsSection";
 import ErrorAlert from "./components/ErrorAlert";
 import type { CheckResponse } from "./types/adCheck";
 import { runAdCheck } from "./api/adCheck";
+import { tokens } from "./theme";
 
 import "./App.css";
 
@@ -40,6 +41,7 @@ function reducer(_state: AppState, action: Action): AppState {
 
 export default function App() {
   const [state, dispatch] = useReducer(reducer, { status: "idle" });
+  const abortRef = useRef<AbortController | null>(null);
 
   const handleSubmit = async (params: {
     pdf: File;
@@ -47,11 +49,19 @@ export default function App() {
     msns: string;
     provider: string;
   }) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     dispatch({ type: "SUBMIT" });
     try {
-      const data = await runAdCheck(params);
+      const data = await runAdCheck(params, controller.signal);
       dispatch({ type: "SUCCESS", payload: data });
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        dispatch({ type: "RESET" });
+        return;
+      }
       dispatch({
         type: "ERROR",
         message:
@@ -60,89 +70,121 @@ export default function App() {
     }
   };
 
+  const handleCancel = () => {
+    abortRef.current?.abort();
+    dispatch({ type: "RESET" });
+  };
+
   const isLoading = state.status === "loading";
-  const hasResults = state.status === "success" || state.status === "error" || isLoading;
+  const hasResults =
+    state.status === "success" || state.status === "error" || isLoading;
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
       <AppHeader />
-      <Content style={{ padding: "32px 32px 48px" }}>
-        <Row gutter={32} style={{ maxWidth: 1400, margin: "0 auto" }}>
-          {/* Left column: Form (sticky) */}
-          <Col xs={24} lg={hasResults ? 8 : 12} xl={hasResults ? 7 : 10} style={{ transition: "all 0.3s ease" }}>
-            <div className="form-column">
-              <div style={{ marginBottom: 24 }}>
-                <Typography.Title
-                  level={3}
-                  style={{ marginBottom: 4, color: "#0157d9" }}
-                >
-                  AD Applicability Check
-                </Typography.Title>
-                <Typography.Text type="secondary" style={{ fontSize: 14 }}>
-                  Upload an EASA AD PDF and check whether it applies to your
-                  fleet by MSN.
-                </Typography.Text>
-              </div>
-
-              <CheckForm onSubmit={handleSubmit} isLoading={isLoading} />
-            </div>
-          </Col>
-
-          {/* Right column: Results */}
-          {hasResults && (
-            <Col xs={24} lg={16} xl={17}>
-              {state.status === "error" && (
-                <ErrorAlert
-                  message={state.message}
-                  onDismiss={() => dispatch({ type: "RESET" })}
-                />
-              )}
-
-              {isLoading && (
-                <div className="loading-panel">
-                  <Spin
-                    indicator={
-                      <LoadingOutlined
-                        style={{ fontSize: 48, color: "#0157d9" }}
-                        spin
-                      />
-                    }
-                  />
-                  <Typography.Paragraph
-                    type="secondary"
-                    style={{ marginTop: 20, fontSize: 15 }}
+      <Content className="app-content">
+        <main aria-label="AD Applicability Check">
+          <Row gutter={32} style={{ maxWidth: 1400, margin: "0 auto" }}>
+            {/* Left column: Form (sticky) */}
+            <Col
+              xs={24}
+              lg={hasResults ? 8 : 12}
+              xl={hasResults ? 7 : 10}
+              style={{ transition: "all 0.3s ease" }}
+            >
+              <div className="form-column">
+                <div style={{ marginBottom: 24 }}>
+                  <Typography.Title
+                    level={3}
+                    style={{ marginBottom: 4, color: tokens.colorBrand }}
                   >
-                    Analysing AD document...
-                  </Typography.Paragraph>
-                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                    OCR and LLM extraction may take 30–60 seconds for large
-                    documents.
+                    AD Applicability Check
+                  </Typography.Title>
+                  <Typography.Text type="secondary">
+                    Upload an EASA AD PDF and check whether it applies to your
+                    fleet by MSN.
                   </Typography.Text>
                 </div>
-              )}
 
-              {state.status === "success" && (
-                <ResultsSection data={state.data} />
-              )}
-            </Col>
-          )}
-
-          {/* Idle state: centered hint */}
-          {!hasResults && (
-            <Col xs={24} lg={12} xl={14}>
-              <div className="idle-panel">
-                <div className="idle-icon">&#9992;</div>
-                <Typography.Title level={4} type="secondary" style={{ marginBottom: 8 }}>
-                  Ready to check
-                </Typography.Title>
-                <Typography.Text type="secondary">
-                  Upload an AD PDF, enter your aircraft type and MSNs, then hit
-                  Check Applicability. Results will appear here.
-                </Typography.Text>
+                <CheckForm onSubmit={handleSubmit} isLoading={isLoading} />
               </div>
             </Col>
-          )}
-        </Row>
+
+            {/* Right column: Results */}
+            {hasResults && (
+              <Col
+                xs={24}
+                lg={16}
+                xl={17}
+                aria-live="polite"
+                role="region"
+                aria-label="Check results"
+              >
+                {state.status === "error" && (
+                  <ErrorAlert
+                    message={state.message}
+                    onDismiss={() => dispatch({ type: "RESET" })}
+                  />
+                )}
+
+                {isLoading && (
+                  <div className="loading-panel">
+                    <Spin
+                      indicator={
+                        <LoadingOutlined
+                          style={{ fontSize: 48, color: tokens.colorBrand }}
+                          spin
+                        />
+                      }
+                    />
+                    <Typography.Paragraph
+                      type="secondary"
+                      style={{ marginTop: 20 }}
+                    >
+                      Analysing AD document...
+                    </Typography.Paragraph>
+                    <Typography.Text type="secondary" style={{ fontSize: 14 }}>
+                      OCR and LLM extraction may take 30–60 seconds for large
+                      documents.
+                    </Typography.Text>
+                    <Button
+                      style={{ marginTop: 20 }}
+                      onClick={handleCancel}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+
+                {state.status === "success" && (
+                  <ResultsSection data={state.data} />
+                )}
+              </Col>
+            )}
+
+            {/* Idle state */}
+            {!hasResults && (
+              <Col xs={24} lg={12} xl={14}>
+                <div className="idle-panel">
+                  <FileSearchOutlined
+                    style={{ fontSize: 48, color: "#bfbfbf" }}
+                  />
+                  <Typography.Title
+                    level={4}
+                    type="secondary"
+                    style={{ marginBottom: 8, marginTop: 16 }}
+                  >
+                    Ready to check
+                  </Typography.Title>
+                  <Typography.Text type="secondary">
+                    Upload an AD PDF, enter your aircraft type and MSNs, then
+                    hit Check Applicability. Results will appear here.
+                  </Typography.Text>
+                </div>
+              </Col>
+            )}
+          </Row>
+        </main>
       </Content>
       <AppFooter />
     </Layout>

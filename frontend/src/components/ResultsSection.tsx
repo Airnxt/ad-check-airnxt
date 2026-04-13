@@ -5,6 +5,7 @@ import SupersessionAlert from "./SupersessionAlert";
 import AdMetadataCard from "./AdMetadataCard";
 import ResultsTable from "./ResultsTable";
 import SummaryMetrics from "./SummaryMetrics";
+import { tokens } from "../theme";
 
 interface Props {
   data: CheckResponse;
@@ -13,8 +14,17 @@ interface Props {
 export default function ResultsSection({ data }: Props) {
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
-        <CheckCircleOutlined style={{ color: "#52c41a", fontSize: 22 }} />
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          marginBottom: 20,
+        }}
+      >
+        <CheckCircleOutlined
+          style={{ color: tokens.colorBrand, fontSize: 22 }}
+        />
         <Typography.Title level={4} style={{ margin: 0 }}>
           Analysis Complete
         </Typography.Title>
