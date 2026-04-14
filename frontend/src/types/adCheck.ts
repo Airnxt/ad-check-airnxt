@@ -30,4 +30,5 @@ export interface MSNResult {
 export interface CheckResponse {
   ad: ADExtraction;
   results: MSNResult[];
+  cache_hit: boolean;
 }

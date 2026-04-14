@@ -66,15 +66,23 @@ _COMMON_ARGS = [
 # ---------------------------------------------------------------------------
 
 
+def _cli_cache_patches(ad_result: ADCheckResult):
+    """Context manager stack that mocks the cache-based CLI pipeline."""
+    return (
+        patch("cli.detect_provider", return_value="openai"),
+        patch("cli.Path.read_bytes", return_value=b"fake-pdf-bytes"),
+        patch("cli.get_or_extract_sync", return_value=(ad_result.ad, False)),
+        patch("cli.check_applicability", return_value=ad_result.results),
+    )
+
+
 class TestCLIExitCodes:
     def test_exit_code_0_on_success(self):
         runner = CliRunner()
         applicable_result = _make_applicable_result()
+        p1, p2, p3, p4 = _cli_cache_patches(applicable_result)
 
-        with patch("cli.detect_provider", return_value="openai"), \
-             patch("cli.extract_text_sync", return_value="raw AD text"), \
-             patch("cli.extract_ad_data_sync", return_value=applicable_result.ad), \
-             patch("cli.check_applicability", return_value=applicable_result.results):
+        with p1, p2, p3, p4:
             result = runner.invoke(main, _COMMON_ARGS)
 
         assert result.exit_code == 0
@@ -90,11 +98,9 @@ class TestCLIExitCodes:
     def test_exit_code_2_when_all_inconclusive(self):
         runner = CliRunner()
         inconclusive_result = _make_inconclusive_result()
+        p1, p2, p3, p4 = _cli_cache_patches(inconclusive_result)
 
-        with patch("cli.detect_provider", return_value="openai"), \
-             patch("cli.extract_text_sync", return_value="raw AD text"), \
-             patch("cli.extract_ad_data_sync", return_value=inconclusive_result.ad), \
-             patch("cli.check_applicability", return_value=inconclusive_result.results):
+        with p1, p2, p3, p4:
             result = runner.invoke(main, _COMMON_ARGS)
 
         assert result.exit_code == 2
@@ -104,11 +110,9 @@ class TestCLIJsonOutput:
     def test_json_flag_produces_valid_json_on_success(self):
         runner = CliRunner()
         applicable_result = _make_applicable_result()
+        p1, p2, p3, p4 = _cli_cache_patches(applicable_result)
 
-        with patch("cli.detect_provider", return_value="openai"), \
-             patch("cli.extract_text_sync", return_value="raw AD text"), \
-             patch("cli.extract_ad_data_sync", return_value=applicable_result.ad), \
-             patch("cli.check_applicability", return_value=applicable_result.results):
+        with p1, p2, p3, p4:
             result = runner.invoke(main, _COMMON_ARGS + ["--json"])
 
         assert result.exit_code == 0
@@ -136,11 +140,9 @@ class TestCLIVerboseFlag:
         """Verify --verbose causes logging.basicConfig to be called with DEBUG level."""
         runner = CliRunner()
         applicable_result = _make_applicable_result()
+        p1, p2, p3, p4 = _cli_cache_patches(applicable_result)
 
-        with patch("cli.detect_provider", return_value="openai"), \
-             patch("cli.extract_text_sync", return_value="raw AD text"), \
-             patch("cli.extract_ad_data_sync", return_value=applicable_result.ad), \
-             patch("cli.check_applicability", return_value=applicable_result.results), \
+        with p1, p2, p3, p4, \
              patch("cli.logging.basicConfig") as mock_basic_config:
             result = runner.invoke(main, _COMMON_ARGS + ["--verbose"])
 

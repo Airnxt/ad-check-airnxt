@@ -9,10 +9,11 @@ from pathlib import Path
 
 from fastapi import APIRouter, Form, HTTPException, UploadFile
 
+from ad_check.cache import get_or_extract
 from ad_check.matcher import check_applicability
 from ad_check.models import ADCheckResult, FleetInput
-from ad_check.ocr import EmptyExtractionError, OCRExtractionError, extract_text
-from ad_check.parser import LLMRefusalError, extract_ad_data
+from ad_check.ocr import EmptyExtractionError, OCRExtractionError
+from ad_check.parser import LLMRefusalError
 from ad_check.provider import ConfigurationError, detect_provider
 
 logger = logging.getLogger(__name__)
@@ -88,23 +89,17 @@ async def run_check(
         except ConfigurationError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-        # OCR extraction (native async)
+        # OCR + LLM extraction (cached by PDF content hash + provider)
         try:
-            text = await extract_text(tmp.name, provider=resolved)
-        except (OCRExtractionError, EmptyExtractionError) as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-
-        # LLM structured extraction (native async)
-        try:
-            ad = await extract_ad_data(text, provider=resolved)
-        except LLMRefusalError as exc:
+            ad, cache_hit = await get_or_extract(content, tmp.name, resolved)
+        except (OCRExtractionError, EmptyExtractionError, LLMRefusalError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
         # Deterministic matching (sync, fast)
         fleet = FleetInput(aircraft_type=aircraft_type.strip(), msns=msn_list)
         results = check_applicability(ad, fleet)
 
-        return ADCheckResult(ad=ad, results=results)
+        return ADCheckResult(ad=ad, results=results, cache_hit=cache_hit)
 
     except HTTPException:
         raise

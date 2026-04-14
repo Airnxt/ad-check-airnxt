@@ -8,10 +8,9 @@ from pathlib import Path
 
 import streamlit as st
 
+from ad_check.cache import get_or_extract_sync
 from ad_check.models import ADExtraction, FleetInput, MSNResult, Verdict
 from ad_check.provider import ConfigurationError, detect_provider
-from ad_check.ocr import extract_text_sync
-from ad_check.parser import extract_ad_data_sync
 from ad_check.matcher import check_applicability
 
 # ---------------------------------------------------------------------------
@@ -130,27 +129,28 @@ def _render_ad_metadata(ad: ADExtraction) -> None:
 
 
 def _run_check(
+    pdf_bytes: bytes,
     pdf_path: str,
     aircraft_type: str,
     msns: list[int],
     provider_override: str | None,
-) -> tuple[ADExtraction, list[MSNResult]]:
+) -> tuple[ADExtraction, list[MSNResult], bool]:
     """Run OCR, LLM extraction, and applicability matching.
 
-    Uses sync wrappers as Streamlit runs outside an async event loop.
+    Uses the file-based cache to skip OCR + LLM when the same PDF has already
+    been analysed.  Returns ``(ad, results, cache_hit)``.
     """
     resolved_provider = detect_provider(provider_override)
 
-    with st.spinner(f"Running OCR with {resolved_provider.capitalize()}…"):
-        text = extract_text_sync(pdf_path, provider=resolved_provider)
-
-    with st.spinner("Extracting AD data with LLM…"):
-        ad = extract_ad_data_sync(text, provider=resolved_provider)
+    with st.spinner(f"Analysing AD with {resolved_provider.capitalize()}…"):
+        ad, cache_hit = get_or_extract_sync(
+            pdf_bytes, pdf_path, resolved_provider
+        )
 
     fleet = FleetInput(aircraft_type=aircraft_type, msns=msns)
     results = check_applicability(ad, fleet)
 
-    return ad, results
+    return ad, results, cache_hit
 
 
 # ---------------------------------------------------------------------------
@@ -225,11 +225,13 @@ def main() -> None:
         suffix = Path(uploaded_file.name).suffix or ".pdf"
         tmp_file = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
         try:
-            tmp_file.write(uploaded_file.getvalue())
+            pdf_bytes = uploaded_file.getvalue()
+            tmp_file.write(pdf_bytes)
             tmp_file.flush()
             tmp_file.close()
 
-            ad, results = _run_check(
+            ad, results, cache_hit = _run_check(
+                pdf_bytes=pdf_bytes,
                 pdf_path=tmp_file.name,
                 aircraft_type=aircraft_type.strip(),
                 msns=msns,
@@ -253,7 +255,10 @@ def main() -> None:
                 pass
 
         # --- Results ---
-        st.success("Analysis complete.")
+        if cache_hit:
+            st.success("Analysis complete (cached — OCR and LLM skipped).")
+        else:
+            st.success("Analysis complete.")
 
         # Supersession warnings
         if ad.supersedes:

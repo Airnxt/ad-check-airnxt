@@ -72,3 +72,4 @@ class ADCheckResult(BaseModel):
 
     ad: ADExtraction
     results: list[MSNResult]
+    cache_hit: bool = False

@@ -1,5 +1,5 @@
-import { Divider, Typography } from "antd";
-import { CheckCircleOutlined } from "@ant-design/icons";
+import { Divider, Tag, Typography } from "antd";
+import { CheckCircleOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import type { CheckResponse } from "../types/adCheck";
 import SupersessionAlert from "./SupersessionAlert";
 import AdMetadataCard from "./AdMetadataCard";
@@ -28,6 +28,15 @@ export default function ResultsSection({ data }: Props) {
         <Typography.Title level={4} style={{ margin: 0 }}>
           Analysis Complete
         </Typography.Title>
+        {data.cache_hit && (
+          <Tag
+            icon={<ThunderboltOutlined />}
+            color="blue"
+            style={{ marginLeft: 4 }}
+          >
+            Cached
+          </Tag>
+        )}
       </div>
 
       {data.ad.supersedes.length > 0 && (

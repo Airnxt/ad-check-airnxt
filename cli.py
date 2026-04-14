@@ -3,9 +3,11 @@
 import json
 import logging
 import sys
+from pathlib import Path
 
 import click
 
+from ad_check.cache import get_or_extract_sync
 from ad_check.matcher import check_applicability
 from ad_check.models import ADCheckResult, FleetInput, Verdict
 from ad_check.ocr import extract_text_sync
@@ -108,6 +110,13 @@ def _emit_json_error(message: str) -> None:
     default=None,
     help="LLM provider to use (default: auto-detected from env).",
 )
+@click.option(
+    "--no-cache",
+    "no_cache",
+    is_flag=True,
+    default=False,
+    help="Bypass the analysis cache and always re-run OCR + LLM.",
+)
 def main(
     pdf: str,
     aircraft_type: str,
@@ -115,6 +124,7 @@ def main(
     output_json: bool,
     verbose: bool,
     provider: str | None,
+    no_cache: bool,
 ) -> None:
     """AD Check by AirNxt — check airworthiness directive applicability."""
     if verbose:
@@ -128,21 +138,29 @@ def main(
         if verbose:
             click.echo(f"Using provider: {active_provider}", err=True)
 
-        # 2. OCR — extract raw text from the PDF.
-        if verbose:
-            click.echo(f"Running OCR on: {pdf}", err=True)
-        text = extract_text_sync(pdf, provider=active_provider)
-
-        # 3. Parse — extract structured AD data from text.
-        if verbose:
-            click.echo("Parsing AD data...", err=True)
-        ad_data = extract_ad_data_sync(text, provider=active_provider)
+        # 2. OCR + Parse (cached unless --no-cache).
+        cache_hit = False
+        if no_cache:
+            if verbose:
+                click.echo(f"Running OCR on: {pdf} (cache bypassed)", err=True)
+            text = extract_text_sync(pdf, provider=active_provider)
+            if verbose:
+                click.echo("Parsing AD data...", err=True)
+            ad_data = extract_ad_data_sync(text, provider=active_provider)
+        else:
+            pdf_bytes = Path(pdf).read_bytes()
+            ad_data, cache_hit = get_or_extract_sync(
+                pdf_bytes, pdf, active_provider
+            )
+            if verbose:
+                status = "Cache hit — skipping OCR and LLM." if cache_hit else "Cache miss — running full pipeline."
+                click.echo(status, err=True)
 
         # 4. Match — check MSN applicability.
         fleet = FleetInput(aircraft_type=aircraft_type, msns=list(msn))
         msn_results = check_applicability(ad_data, fleet)
 
-        result = ADCheckResult(ad=ad_data, results=msn_results)
+        result = ADCheckResult(ad=ad_data, results=msn_results, cache_hit=cache_hit)
 
         # 5. Output.
         if output_json:
