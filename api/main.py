@@ -14,9 +14,11 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="AD Check API",
     description="Check if an EASA Airworthiness Directive applies to your aircraft fleet.",
-    version="1.0.0",
+    version="0.1.0",
 )
 
+# Permissive CORS for local and self-hosted deployments.
+# Restrict allow_origins in production if serving from a known domain.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
