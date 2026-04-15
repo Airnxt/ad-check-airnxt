@@ -1,0 +1,131 @@
+# Replace YOUR_GCP_PROJECT with your GCP project ID
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ad-check-backend
+  namespace: ad-check
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ad-check-backend
+  template:
+    metadata:
+      labels:
+        app: ad-check-backend
+    spec:
+      containers:
+        - name: backend
+          image: europe-west1-docker.pkg.dev/YOUR_GCP_PROJECT/ad-check/backend:latest
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: ad-check-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ad-check-backend
+  namespace: ad-check
+spec:
+  selector:
+    app: ad-check-backend
+  ports:
+    - port: 80
+      targetPort: 8000
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ad-check-frontend
+  namespace: ad-check
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ad-check-frontend
+  template:
+    metadata:
+      labels:
+        app: ad-check-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: europe-west1-docker.pkg.dev/YOUR_GCP_PROJECT/ad-check/frontend:latest
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ad-check-frontend
+  namespace: ad-check
+spec:
+  selector:
+    app: ad-check-frontend
+  ports:
+    - port: 80
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ad-check
+  namespace: ad-check
+spec:
+  parentRefs:
+    - kind: Gateway
+      name: external-gateway
+      namespace: gateway-controller
+  hostnames:
+    - ad-check.airnxt.ai
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/
+      backendRefs:
+        - name: ad-check-backend
+          port: 80
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: ad-check-frontend
+          port: 80

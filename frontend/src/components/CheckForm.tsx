@@ -15,9 +15,10 @@ interface CheckFormProps {
     provider: string;
   }) => void;
   isLoading: boolean;
+  checksRemaining: number;
 }
 
-export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
+export default function CheckForm({ onSubmit, isLoading, checksRemaining }: CheckFormProps) {
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [aircraftType, setAircraftType] = useState("");
   const [msns, setMsns] = useState("");
@@ -51,7 +52,8 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
     fileList.length > 0 &&
     aircraftType.trim().length > 0 &&
     msns.trim().length > 0 &&
-    !msnError;
+    !msnError &&
+    checksRemaining > 0;
 
   const handleSubmit = () => {
     const file = fileList[0]?.originFileObj;
@@ -135,7 +137,39 @@ export default function CheckForm({ onSubmit, isLoading }: CheckFormProps) {
           </Form.Item>
         </div>
 
-        <Form.Item style={{ marginBottom: 0, marginTop: 8 }}>
+        {checksRemaining <= 0 && (
+          <div
+            style={{
+              textAlign: "center",
+              padding: "12px 16px",
+              background: "#fffbe6",
+              border: "1px solid #ffe58f",
+              borderRadius: tokens.radiusSm,
+              marginBottom: 8,
+            }}
+          >
+            <Typography.Text type="warning" strong>
+              Daily limit reached (10 checks). Try again tomorrow.
+            </Typography.Text>
+          </div>
+        )}
+
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 4,
+          }}
+        >
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            {checksRemaining > 0
+              ? `${checksRemaining} check${checksRemaining === 1 ? "" : "s"} remaining today`
+              : ""}
+          </Typography.Text>
+        </div>
+
+        <Form.Item style={{ marginBottom: 0 }}>
           <Button
             type="primary"
             size="large"

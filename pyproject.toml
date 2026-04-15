@@ -6,7 +6,7 @@ readme = "README.md"
 license = { text = "Source Available - Non-Commercial" }
 requires-python = ">=3.11"
 authors = [
-    { name = "AirNxt", email = "hello@airnxt.com" },
+    { name = "AirNxt", email = "contact@airnxt.ai" },
 ]
 keywords = ["aviation", "airworthiness", "EASA", "AD", "aircraft", "maintenance"]
 classifiers = [
@@ -34,13 +34,15 @@ api = [
     "fastapi>=0.111",
     "uvicorn[standard]>=0.29",
     "python-multipart>=0.0.9",
+    "asyncpg>=0.30",
+    "httpx>=0.27",
 ]
 
 [project.scripts]
 ad-check = "cli:main"
 
 [project.urls]
-Homepage = "https://airnxt.com"
+Homepage = "https://airnxt.ai"
 Repository = "https://github.com/airnxt/ad-check-airnxt"
 Issues = "https://github.com/airnxt/ad-check-airnxt/issues"
 

@@ -44,6 +44,12 @@ htmlcov/
 .ipynb_checkpoints/
 *.ipynb
 
+# Claude Code
+CLAUDE.md
+
+# Internal tooling
+.gstack/
+
 # IDE
 .vscode/
 .idea/

@@ -1,4 +1,15 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: adcheck
+      POSTGRES_PASSWORD: adcheck
+      POSTGRES_DB: adcheck
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
   backend:
     build:
       context: .
@@ -8,8 +19,14 @@ services:
     environment:
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - DATABASE_URL=postgresql://adcheck:adcheck@postgres:5432/adcheck
+      - HUBSPOT_API_KEY=${HUBSPOT_API_KEY:-}
+      - TURNSTILE_SECRET=${TURNSTILE_SECRET:-}
+      - IP_HASH_SALT=${IP_HASH_SALT:-dev-salt-change-in-production}
     volumes:
       - ./examples:/app/examples:ro
+    depends_on:
+      - postgres
 
   frontend:
     build:
@@ -32,3 +49,6 @@ services:
       - ./examples:/app/examples:ro
     profiles:
       - streamlit
+
+volumes:
+  pgdata:
