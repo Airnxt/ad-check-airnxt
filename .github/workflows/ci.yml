@@ -21,7 +21,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies (including dev group)
-        run: pip install --no-cache-dir -e ".[dev]"
+        run: pip install --no-cache-dir -e ".[dev,api]"
 
       - name: Run pytest
         run: pytest

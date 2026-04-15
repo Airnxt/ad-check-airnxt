@@ -1,0 +1,20 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'europe-west1-docker.pkg.dev/$PROJECT_ID/ad-check/frontend:latest'
+      - '--build-arg'
+      - 'VITE_BASE_PATH=/'
+      - '--build-arg'
+      - 'VITE_API_BASE_URL='
+      - '--build-arg'
+      - 'VITE_TURNSTILE_SITE_KEY=${_TURNSTILE_SITE_KEY}'
+      - '-f'
+      - 'Dockerfile'
+      - '.'
+    dir: 'frontend'
+images:
+  - 'europe-west1-docker.pkg.dev/$PROJECT_ID/ad-check/frontend:latest'
+substitutions:
+  _TURNSTILE_SITE_KEY: ""  # Set in Cloud Build trigger config

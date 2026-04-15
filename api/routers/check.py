@@ -7,7 +7,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Form, Header, HTTPException, UploadFile
 
 from ad_check.cache import get_or_extract
 from ad_check.matcher import check_applicability
@@ -15,6 +15,8 @@ from ad_check.models import ADCheckResult, FleetInput
 from ad_check.ocr import EmptyExtractionError, OCRExtractionError
 from ad_check.parser import LLMRefusalError
 from ad_check.provider import ConfigurationError, detect_provider
+
+from .register import get_current_user, get_checks_remaining, record_check
 
 logger = logging.getLogger(__name__)
 
@@ -47,8 +49,18 @@ async def run_check(
     aircraft_type: str = Form(...),
     msns: str = Form(...),
     provider: str = Form("auto"),
+    authorization: str = Header(...),
 ) -> ADCheckResult:
     """Upload an EASA AD PDF and check applicability against a fleet."""
+    # Auth + rate limit
+    user = await get_current_user(authorization)
+    _, checks_remaining = await get_checks_remaining(user["id"])
+    if checks_remaining <= 0:
+        raise HTTPException(
+            status_code=429,
+            detail="Daily limit reached (10 checks). Try again tomorrow.",
+        )
+
     # Validate inputs
     if not pdf.filename or not pdf.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
@@ -98,6 +110,9 @@ async def run_check(
         # Deterministic matching (sync, fast)
         fleet = FleetInput(aircraft_type=aircraft_type.strip(), msns=msn_list)
         results = check_applicability(ad, fleet)
+
+        # Record the check for rate limiting
+        await record_check(user["id"])
 
         return ADCheckResult(ad=ad, results=results, cache_hit=cache_hit)
 

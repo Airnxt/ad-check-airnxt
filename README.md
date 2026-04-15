@@ -16,8 +16,10 @@ ad-check --pdf path/to/easa-ad.pdf --type "A320-214" --msn 1234 5678 9012
 ### Docker
 
 ```bash
+cp .env.example .env
+# Edit .env with your API key(s)
 docker compose up
-# Open http://localhost:8501
+# Open http://localhost:3000 (frontend) or http://localhost:8000/api/health (API)
 ```
 
 ### From source
@@ -61,13 +63,44 @@ ad-check --pdf ad.pdf --type "A320" --msn 1234 --provider anthropic
 ad-check --pdf ad.pdf --type "A320" --msn 1234 --verbose
 ```
 
-## Streamlit UI
+## Web UI
+
+The primary interface is a React + Ant Design frontend backed by a FastAPI API:
+
+- Email-gated registration with rate limiting
+- PDF upload with drag-and-drop
+- Real-time applicability results with confidence scores
+- Responsive two-column layout
+
+Run via Docker Compose (see Quick Start) or separately:
 
 ```bash
-streamlit run app.py
+# Backend
+pip install -e ".[api]"
+uvicorn api.main:app --reload
+
+# Frontend
+cd frontend && npm install && npm run dev
 ```
 
-Minimal web interface with file upload, fleet input, and color-coded results table.
+## API
+
+```
+POST /api/v1/register   — Register for an access token
+POST /api/v1/check      — Check AD applicability (requires auth token)
+GET  /api/v1/user/status — Check remaining daily quota
+GET  /api/health         — Health check
+```
+
+## Streamlit UI (Legacy)
+
+```bash
+# Standalone (no registration gate)
+streamlit run app.py
+
+# Via Docker Compose
+docker compose --profile streamlit up
+```
 
 ## Environment Variables
 

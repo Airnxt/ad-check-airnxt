@@ -47,6 +47,9 @@ htmlcov/
 # Claude Code
 CLAUDE.md
 
+# Internal tooling
+.gstack/
+
 # IDE
 .vscode/
 .idea/

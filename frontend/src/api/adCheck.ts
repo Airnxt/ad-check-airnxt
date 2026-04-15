@@ -9,6 +9,7 @@ export async function runAdCheck(
     msns: string;
     provider: string;
   },
+  token: string,
   signal?: AbortSignal,
 ): Promise<CheckResponse> {
   const form = new FormData();
@@ -19,12 +20,16 @@ export async function runAdCheck(
 
   const res = await fetch(`${API_BASE}/api/v1/check`, {
     method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
     body: form,
     signal,
   });
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ detail: "Unknown error" }));
+    if (res.status === 429) {
+      throw new Error("Daily limit reached (10 checks). Try again tomorrow.");
+    }
     throw new Error(body.detail ?? `HTTP ${res.status}`);
   }
 
